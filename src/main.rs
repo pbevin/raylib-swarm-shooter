@@ -1,11 +1,14 @@
 use anyhow::Result;
 use raylib::prelude::*;
 
-const BASE_W: u32 = 1280;
-const BASE_H: u32 = 720;
+use self::player::Player;
+use self::sprite::Sprite;
 
-const HALF_W: u32 = BASE_W / 2;
-const HALF_H: u32 = BASE_H / 2;
+mod game_config;
+mod movement;
+mod player;
+mod sprite;
+mod transform_2d;
 
 fn min(a: f32, b: f32) -> f32 {
     a.min(b)
@@ -27,12 +30,16 @@ fn main() -> Result<()> {
     let map_w = walls.width() as f32;
     let map_h = walls.height() as f32;
 
-    let mut render_texture = rl.load_render_texture(&thread, BASE_W, BASE_H)?;
+    let mut render_texture =
+        rl.load_render_texture(&thread, game_config::BASE_W, game_config::BASE_H)?;
+
+    let mut player = Player::new(player_texture);
+    player.set_position(Vector2::new(map_w * 0.5, map_h * 0.5));
 
     let mut camera = Camera2D {
         zoom: 1.0,
-        target: Vector2::new(400.0, 400.0),
-        offset: Vector2::new(HALF_W as f32, HALF_H as f32),
+        target: player.position(),
+        offset: Vector2::new(game_config::HALF_W as f32, game_config::HALF_H as f32),
         ..Default::default()
     };
 
@@ -44,39 +51,64 @@ fn main() -> Result<()> {
             - rl.is_key_down(KeyboardKey::KEY_A) as i32) as f32;
         let move_y = (rl.is_key_down(KeyboardKey::KEY_S) as i32
             - rl.is_key_down(KeyboardKey::KEY_W) as i32) as f32;
-        camera.target.x += move_x as f32 * 300.0 * dt;
-        camera.target.y += move_y as f32 * 300.0 * dt;
-        camera.target.x = camera.target.x.clamp(HALF_W as f32, map_w - HALF_W as f32);
-        camera.target.y = camera.target.y.clamp(HALF_H as f32, map_h - HALF_H as f32);
+
+        if rl.is_key_pressed(KeyboardKey::KEY_F1) {
+            Sprite::toggle_debug_mode();
+        }
+
+        player.update(Vector2::new(move_x, move_y), dt);
+
+        camera.target = player.position();
+        camera.target.x = camera.target.x.clamp(
+            game_config::HALF_W as f32,
+            map_w - game_config::HALF_W as f32,
+        );
+        camera.target.y = camera.target.y.clamp(
+            game_config::HALF_H as f32,
+            map_h - game_config::HALF_H as f32,
+        );
 
         let mut d = rl.begin_texture_mode(&thread, &mut render_texture);
         let mut d_camera = d.begin_mode2D(camera);
         d_camera.clear_background(Color::BLACK);
         d_camera.draw_texture(&background, 0, 0, Color::WHITE);
         d_camera.draw_texture(&walls, 0, 0, Color::WHITE);
-        d_camera.draw_texture_ex(
-            &player_texture,
-            Vector2::new(400.0, 400.0),
-            0.0,
-            0.3,
-            Color::WHITE,
-        );
+        player.draw(&mut d_camera);
         drop(d_camera);
 
+        // Status bar / debug text
         d.draw_rectangle(
             0,
-            BASE_H as i32 - 32,
-            BASE_W as i32,
+            game_config::BASE_H as i32 - 32,
+            game_config::BASE_W as i32,
             32,
             Color::DARKBLUE.alpha(0.6),
+        );
+        d.draw_text(
+            &format!(
+                "Player: {}, {}",
+                player.position().x as i32,
+                player.position().y as i32
+            ),
+            10,
+            game_config::BASE_H as i32 - 24,
+            20,
+            Color::LIME,
         );
         d.draw_text(
             &format!(
                 "Camera:{}, {}",
                 camera.target.x as i32, camera.target.y as i32
             ),
-            10,
-            BASE_H as i32 - 20,
+            256,
+            game_config::BASE_H as i32 - 24,
+            20,
+            Color::LIME,
+        );
+        d.draw_text(
+            &format!("Map: {}, {}", map_w as i32, map_h as i32),
+            512,
+            game_config::BASE_H as i32 - 24,
             20,
             Color::LIME,
         );
@@ -84,22 +116,22 @@ fn main() -> Result<()> {
 
         // Figure out the scale and offset to fit the render texture to the screen
         let scale = min(
-            rl.get_screen_width() as f32 / BASE_W as f32,
-            rl.get_screen_height() as f32 / BASE_H as f32,
+            rl.get_screen_width() as f32 / game_config::BASE_W as f32,
+            rl.get_screen_height() as f32 / game_config::BASE_H as f32,
         );
-        let offset_x = (rl.get_screen_width() as f32 - BASE_W as f32 * scale) * 0.5;
-        let offset_y = (rl.get_screen_height() as f32 - BASE_H as f32 * scale) * 0.5;
+        let offset_x = (rl.get_screen_width() as f32 - game_config::BASE_W as f32 * scale) * 0.5;
+        let offset_y = (rl.get_screen_height() as f32 - game_config::BASE_H as f32 * scale) * 0.5;
         let src = Rectangle {
             x: 0.0,
             y: 0.0,
-            width: BASE_W as f32,
-            height: -(BASE_H as f32),
+            width: game_config::BASE_W as f32,
+            height: -(game_config::BASE_H as f32),
         };
         let dest = Rectangle {
             x: offset_x,
             y: offset_y,
-            width: BASE_W as f32 * scale,
-            height: BASE_H as f32 * scale,
+            width: game_config::BASE_W as f32 * scale,
+            height: game_config::BASE_H as f32 * scale,
         };
 
         // Draw the render texture to the screen

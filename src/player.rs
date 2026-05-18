@@ -1,0 +1,42 @@
+use raylib::prelude::*;
+
+use crate::game_config;
+use crate::movement::Movement;
+use crate::sprite::Sprite;
+use crate::transform_2d::Transform2D;
+
+pub struct Player {
+    pub transform: Transform2D,
+    pub sprite: Sprite,
+    pub movement: Movement,
+}
+
+impl Player {
+    pub fn new(texture: Texture2D) -> Self {
+        let sprite = Sprite::new(texture);
+        let transform = Transform2D {
+            scale: game_config::PLAYER_SCALE,
+            ..Default::default()
+        };
+        let movement = Movement {
+            speed: game_config::PLAYER_SPEED,
+        };
+        Self { transform, sprite, movement }
+    }
+
+    pub fn set_position(&mut self, position: Vector2) {
+        self.transform.position = position;
+    }
+
+    pub fn position(&self) -> Vector2 {
+        self.transform.position
+    }
+
+    pub fn draw(&self, d: &mut impl RaylibDraw) {
+        self.sprite.draw(self.transform, d);
+    }
+
+    pub fn update(&mut self, move_dir: Vector2, dt: f32) {
+        self.movement.update(&mut self.transform, move_dir, dt);
+    }
+}

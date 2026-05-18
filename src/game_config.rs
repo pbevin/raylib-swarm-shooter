@@ -1,0 +1,8 @@
+pub const BASE_W: u32 = 1280;
+pub const BASE_H: u32 = 720;
+
+pub const HALF_W: u32 = BASE_W / 2;
+pub const HALF_H: u32 = BASE_H / 2;
+
+pub const PLAYER_SCALE: f32 = 0.3;
+pub const PLAYER_SPEED: f32 = 200.0;
