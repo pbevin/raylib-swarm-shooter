@@ -56,6 +56,7 @@ impl ResourceManager {
         self.load_texture(ResourceKey::GameFg, "Walls.png", rl, thread)?;
         self.load_texture(ResourceKey::Bullet, "bullet.png", rl, thread)?;
         self.load_texture(ResourceKey::Player, "survivor-idle_shotgun_0.png", rl, thread)?;
+        self.load_texture(ResourceKey::CockroachMove, "cockroach-move.png", rl, thread)?;
 
         self.load_image(ResourceKey::GameBgCollision, "gameBgCollision.png", rl)?;
 

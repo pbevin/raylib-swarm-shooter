@@ -16,8 +16,8 @@ pub struct Bullet {
 impl Bullet {
     pub fn new() -> Self {
         let mut transform = Transform2D::default();
-        transform.scale = 0.5;
-        let mut sprite = Sprite::new(ResourceKey::Bullet);
+        transform.scale = 0.6;
+        let mut sprite = Sprite::new_animated(ResourceKey::Bullet, 32, 17, 2, 5.0);
         sprite.frame_width = 32;
         sprite.frame_height = 17;
         Self {
@@ -33,6 +33,7 @@ impl Bullet {
         self.transform.position = pos;
         self.transform.rotation = angle;
         self.velocity = direction(angle) * speed;
+        self.sprite.reset();
     }
 
     pub fn deactivate(&mut self) {
@@ -46,6 +47,7 @@ impl Bullet {
             return;
         }
         self.transform.position += self.velocity * dt;
+        self.sprite.update(dt);
         if game_config::is_outside_map(self.transform.position) {
             self.deactivate();
         }

@@ -14,6 +14,11 @@ pub struct Sprite {
     pub pivot: Vector2,
     pub frame_width: usize,
     pub frame_height: usize,
+    pub frame_count: usize,
+    pub current_frame: usize,
+    pub timer: f32,
+    pub frame_duration: f32,
+    pub src_rects: Vec<Rectangle>,
 }
 
 impl Sprite {
@@ -26,6 +31,51 @@ impl Sprite {
             pivot: Vector2::new(0.5, 0.5),
             frame_width,
             frame_height,
+            frame_count: 1,
+            current_frame: 0,
+            frame_duration: 0.0,
+            timer: 0.0,
+            src_rects: vec![Rectangle {
+                x: 0.0,
+                y: 0.0,
+                width: frame_width as f32,
+                height: frame_height as f32,
+            }],
+        }
+    }
+
+    pub fn new_animated(
+        resource_key: ResourceKey,
+        frame_width: usize,
+        frame_height: usize,
+        frame_count: usize,
+        fps: f32,
+    ) -> Self {
+        let texture = get_texture(resource_key);
+        let mut src_rects = Vec::with_capacity(frame_count);
+        let cols = texture.width() as usize / frame_width;
+        for i in 0..frame_count {
+            let col = i % cols;
+            let row = i / cols;
+            let src = Rectangle {
+                x: col as f32 * frame_width as f32,
+                y: row as f32 * frame_height as f32,
+                width: frame_width as f32,
+                height: frame_height as f32,
+            };
+            src_rects.push(src);
+        }
+
+        Self {
+            texture,
+            pivot: Vector2::new(0.5, 0.5),
+            frame_width,
+            frame_height,
+            frame_count,
+            current_frame: 0,
+            timer: 0.0,
+            frame_duration: if fps > 0.0 { 1.0 / fps } else { 0.0 },
+            src_rects,
         }
     }
 
@@ -33,17 +83,24 @@ impl Sprite {
         DEBUG_MODE.fetch_xor(true, Ordering::Relaxed);
     }
 
+    pub fn update(&mut self, dt: f32) {
+        if self.frame_duration <= 0.0 || self.frame_count <= 1 {
+            return;
+        }
+
+        self.timer += dt;
+
+        if self.timer >= self.frame_duration {
+            self.current_frame = (self.current_frame + 1) % self.frame_count;
+            self.timer = 0.0;
+        }
+    }
+
     pub fn draw(&self, transform: Transform2D, d: &mut impl RaylibDraw) {
         let w = self.frame_width as f32 * transform.scale;
         let h = self.frame_height as f32 * transform.scale;
 
-        let src = Rectangle {
-            x: 0.0,
-            y: 0.0,
-            width: self.frame_width as f32,
-            height: self.frame_height as f32,
-        };
-
+        let src = self.src_rects[self.current_frame];
         let dest = Rectangle {
             x: transform.position.x,
             y: transform.position.y,
@@ -71,5 +128,10 @@ impl Sprite {
                 Color::RED,
             );
         }
+    }
+
+    pub fn reset(&mut self) {
+        self.current_frame = 0;
+        self.timer = 0.0;
     }
 }

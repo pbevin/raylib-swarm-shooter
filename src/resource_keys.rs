@@ -4,6 +4,7 @@ pub enum ResourceKey {
     GameFg,
     Player,
     Bullet,
+    CockroachMove,
 
     GameBgCollision,
 }
