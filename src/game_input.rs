@@ -1,5 +1,6 @@
 use raylib::prelude::*;
 
+use crate::game_config;
 use crate::movement_state::MovementState;
 
 // Translation note: I haven't used the singleton pattern here; instead,
@@ -18,10 +19,17 @@ impl GameInput {
     pub fn update(&mut self, rl: &mut RaylibHandle) {
         // Movement controls
         self.movement_state.move_dir.x = (rl.is_key_down(KeyboardKey::KEY_D) as i32
-            - rl.is_key_down(KeyboardKey::KEY_A) as i32) as f32;
+            - rl.is_key_down(KeyboardKey::KEY_A) as i32)
+            as f32;
         self.movement_state.move_dir.y = (rl.is_key_down(KeyboardKey::KEY_S) as i32
-            - rl.is_key_down(KeyboardKey::KEY_W) as i32) as f32;
+            - rl.is_key_down(KeyboardKey::KEY_W) as i32)
+            as f32;
 
         self.movement_state.move_dir.normalize();
+
+        let screen_width = rl.get_screen_width() as f32;
+        self.movement_state.aim_angle += rl.get_mouse_delta().x
+            * (game_config::BASE_W as f32 / screen_width)
+            * game_config::AIM_SENSITIVITY;
     }
 }

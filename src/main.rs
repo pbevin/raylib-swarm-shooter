@@ -5,7 +5,6 @@ use raylib::prelude::*;
 
 use self::collision_map::CollisionMap;
 use self::game_input::GameInput;
-use self::movement_state::MovementState;
 use self::player::Player;
 use self::sprite::Sprite;
 
@@ -30,6 +29,7 @@ fn main() -> Result<()> {
         .build();
 
     rl.set_target_fps(60);
+    rl.disable_cursor();
 
     let background = rl.load_texture(&thread, "assets/images/Floor.png")?;
     let walls = rl.load_texture(&thread, "assets/images/Walls.png")?;
@@ -117,7 +117,7 @@ fn main() -> Result<()> {
             Color::LIME,
         );
         d.draw_text(
-            &format!("Map: {}, {}", map_w as i32, map_h as i32),
+            &format!("Aim: {:.1}", player.transform.rotation),
             512,
             game_config::BASE_H as i32 - 24,
             20,

@@ -18,7 +18,8 @@ pub struct Player {
 
 impl Player {
     pub fn new(texture: Texture2D) -> Self {
-        let sprite = Sprite::new(texture);
+        let mut sprite = Sprite::new(texture);
+        sprite.pivot = game_config::PLAYER_PIVOT;
         let transform = Transform2D {
             scale: game_config::PLAYER_SCALE,
             ..Default::default()
@@ -51,7 +52,11 @@ impl Player {
     }
 
     pub fn update(&mut self, movement_state: &MovementState, dt: f32) {
-        self.movement
-            .update(&mut self.transform, movement_state, dt, self.collision_map.as_deref());
+        self.movement.update(
+            &mut self.transform,
+            movement_state,
+            dt,
+            self.collision_map.as_deref(),
+        );
     }
 }
