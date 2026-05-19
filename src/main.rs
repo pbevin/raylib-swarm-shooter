@@ -4,12 +4,16 @@ use anyhow::Result;
 use raylib::prelude::*;
 
 use self::collision_map::CollisionMap;
+use self::game_input::GameInput;
+use self::movement_state::MovementState;
 use self::player::Player;
 use self::sprite::Sprite;
 
 mod collision_map;
 mod game_config;
+mod game_input;
 mod movement;
+mod movement_state;
 mod player;
 mod sprite;
 mod transform_2d;
@@ -44,6 +48,8 @@ fn main() -> Result<()> {
     player.set_position(Vector2::new(map_w * 0.5, map_h * 0.5));
     player.set_collision_map(collision_map.clone());
 
+    let mut game_input = GameInput::default();
+
     let mut camera = Camera2D {
         zoom: 1.0,
         target: player.position(),
@@ -52,20 +58,14 @@ fn main() -> Result<()> {
     };
 
     while !rl.window_should_close() {
-        let dt = rl.get_frame_time();
-
-        // Movement controls
-        let move_x = (rl.is_key_down(KeyboardKey::KEY_D) as i32
-            - rl.is_key_down(KeyboardKey::KEY_A) as i32) as f32;
-        let move_y = (rl.is_key_down(KeyboardKey::KEY_S) as i32
-            - rl.is_key_down(KeyboardKey::KEY_W) as i32) as f32;
-
         if rl.is_key_pressed(KeyboardKey::KEY_F1) {
             Sprite::toggle_debug_mode();
         }
 
-        let move_dir = Vector2::new(move_x, move_y).normalized();
-        player.update(move_dir, dt);
+        let dt = rl.get_frame_time();
+
+        game_input.update(&mut rl);
+        player.update(game_input.movement_state(), dt);
 
         camera.target = player.position();
         camera.target.x = camera.target.x.clamp(

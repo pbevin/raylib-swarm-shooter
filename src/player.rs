@@ -5,6 +5,7 @@ use raylib::prelude::*;
 use crate::collision_map::CollisionMap;
 use crate::game_config;
 use crate::movement::Movement;
+use crate::movement_state::MovementState;
 use crate::sprite::Sprite;
 use crate::transform_2d::Transform2D;
 
@@ -49,8 +50,8 @@ impl Player {
         self.sprite.draw(self.transform, d);
     }
 
-    pub fn update(&mut self, move_dir: Vector2, dt: f32) {
+    pub fn update(&mut self, movement_state: &MovementState, dt: f32) {
         self.movement
-            .update(&mut self.transform, move_dir, dt, self.collision_map.as_deref());
+            .update(&mut self.transform, movement_state, dt, self.collision_map.as_deref());
     }
 }

@@ -35,6 +35,29 @@ impl Sprite {
 }
 ```
 
+### Singleton objects
+
+This is a more heavyweight version of global variables, and it's more involved in Rust because the language really wants you to prioritize data safety. There are three main options; I've chosen the last.
+
+1. **OnceLock** - this is closest to a literal translation of the C++. We need the `Mutex` because state is being modified. Technically, we could avoid that using atomic fields, but
+    ```rust
+    use std::sync::OnceLock;
+
+    static INSTANCE: OnceLock<Mutex<GameInput>> = OnceLock::new();
+
+    fn game_input() -> &'static Mutex<GameInput> {
+        INSTANCE.get_or_init(|| Mutex::new(GameInput::default()))
+    }
+    ```
+2. **LazyLock** - this is similar, but puts the initialization with the instance declaration, rather than the accessors:
+    ```rust
+    use std::sync::LazyLock;
+
+    static GAME_INPUT: LazyLock<Mutex<GameInput>> =
+        LazyLock::new(|| Mutex::new(GameInput::default()));
+    ```
+3. Don't make the object global; just thread it through paramters. Given that we're already doing this for raylib handles, it makes more sense here.
+
 ### Option types
 
 In C++, every pointer is optional - it could point to a real object or be null. In Rust, things that could be null have to be declared as `Optional<T>`. For example, in Player, the collision map is Option<Arc<CollisionMap>>.
