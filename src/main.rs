@@ -64,7 +64,8 @@ fn main() -> Result<()> {
             Sprite::toggle_debug_mode();
         }
 
-        player.update(Vector2::new(move_x, move_y), dt);
+        let move_dir = Vector2::new(move_x, move_y).normalized();
+        player.update(move_dir, dt);
 
         camera.target = player.position();
         camera.target.x = camera.target.x.clamp(
