@@ -6,6 +6,7 @@ use crate::collision_map::CollisionMap;
 use crate::game_config;
 use crate::movement::Movement;
 use crate::movement_state::MovementState;
+use crate::resource_keys::ResourceKey;
 use crate::sprite::Sprite;
 use crate::transform_2d::Transform2D;
 
@@ -17,8 +18,8 @@ pub struct Player {
 }
 
 impl Player {
-    pub fn new(texture: Texture2D) -> Self {
-        let mut sprite = Sprite::new(texture);
+    pub fn new(resource_key: ResourceKey) -> Self {
+        let mut sprite = Sprite::new(resource_key);
         sprite.pivot = game_config::PLAYER_PIVOT;
         let transform = Transform2D {
             scale: game_config::PLAYER_SCALE,

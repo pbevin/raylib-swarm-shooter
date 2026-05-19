@@ -1,18 +1,22 @@
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use raylib::prelude::*;
 
+use crate::resource_keys::ResourceKey;
+use crate::resource_manager::get_texture;
 use crate::transform_2d::Transform2D;
 
 static DEBUG_MODE: AtomicBool = AtomicBool::new(false);
 
 pub struct Sprite {
-    pub texture: Texture2D,
+    pub texture: Arc<Texture2D>,
     pub pivot: Vector2,
 }
 
 impl Sprite {
-    pub fn new(texture: Texture2D) -> Self {
+    pub fn new(resource_key: ResourceKey) -> Self {
+        let texture = get_texture(resource_key);
         Self {
             texture,
             pivot: Vector2::new(0.5, 0.5),
@@ -44,7 +48,7 @@ impl Sprite {
         let origin = Vector2::new(w * self.pivot.x, h * self.pivot.y);
 
         d.draw_texture_pro(
-            &self.texture,
+            self.texture.as_ref(),
             src,
             dest,
             origin,

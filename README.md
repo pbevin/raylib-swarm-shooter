@@ -4,6 +4,20 @@ This is a Rust port of Blue Fever Software's [Swarm Shooter](https://github.com/
 
 ## Rust Notes
 
+### Raylib's application directory
+
+The application directory is the one containing the game executable. In the original C++ code, this is the `build` subdirectory, but when running with `cargo run`, it is `target/debug`. This means that we need to go up two levels instead of one to find the assets directory.
+
+So this C++ code:
+```cxx
+TextFormat("%s/../assets/images", GetApplicationDirectory())
+```
+
+becomes this Rust code:
+```rust
+format!("{}/../assets/images", rl.application_directory())
+```
+
 ### Global variables
 
 The C++ code uses a few global variables, such as `Sprite::debug`. Rust doesn't have a great story for this in general, but luckily everything we need can be turned into an atomic type and made static:
@@ -39,7 +53,7 @@ impl Sprite {
 
 This is a more heavyweight version of global variables, and it's more involved in Rust because the language really wants you to prioritize data safety. There are three main options; I've chosen the last.
 
-1. **OnceLock** - this is closest to a literal translation of the C++. We need the `Mutex` because state is being modified. Technically, we could avoid that using atomic fields, but
+1. **OnceLock** - this is closest to a literal translation of the C++. We need the `Mutex` because state is being modified.
     ```rust
     use std::sync::OnceLock;
 

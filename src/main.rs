@@ -6,6 +6,8 @@ use raylib::prelude::*;
 use self::collision_map::CollisionMap;
 use self::game_input::GameInput;
 use self::player::Player;
+use self::resource_keys::ResourceKey;
+use self::resource_manager::{get_image, get_texture, init_resource_manager};
 use self::sprite::Sprite;
 
 mod collision_map;
@@ -13,13 +15,17 @@ mod game_config;
 mod game_input;
 mod movement;
 mod movement_state;
+mod pixel_map;
 mod player;
+mod resource_keys;
+mod resource_manager;
 mod sprite;
 mod transform_2d;
 
 fn min(a: f32, b: f32) -> f32 {
     a.min(b)
 }
+
 
 fn main() -> Result<()> {
     let (mut rl, thread) = raylib::init()
@@ -31,20 +37,19 @@ fn main() -> Result<()> {
     rl.set_target_fps(60);
     rl.disable_cursor();
 
-    let background = rl.load_texture(&thread, "assets/images/Floor.png")?;
-    let walls = rl.load_texture(&thread, "assets/images/Walls.png")?;
-    let player_texture = rl.load_texture(&thread, "assets/images/survivor-idle_shotgun_0.png")?;
-    let collision_texture = Image::load_image("assets/images/gameBgCollision.png")?;
+    init_resource_manager(&mut rl, &thread)?;
 
-    let collision_map = Arc::new(CollisionMap::new(collision_texture));
+    let background = get_texture(ResourceKey::GameBg);
+    let collision_image = get_image(ResourceKey::GameBgCollision);
+    let collision_map = Arc::new(CollisionMap::new(collision_image));
 
-    let map_w = walls.width() as f32;
-    let map_h = walls.height() as f32;
+    let map_w = background.width() as f32;
+    let map_h = background.height() as f32;
 
     let mut render_texture =
         rl.load_render_texture(&thread, game_config::BASE_W, game_config::BASE_H)?;
 
-    let mut player = Player::new(player_texture);
+    let mut player = Player::new(ResourceKey::Player);
     player.set_position(Vector2::new(map_w * 0.5, map_h * 0.5));
     player.set_collision_map(collision_map.clone());
 
@@ -77,13 +82,16 @@ fn main() -> Result<()> {
             map_h - game_config::HALF_H as f32,
         );
 
-        let mut d: RaylibTextureMode<'_, RaylibHandle> =
-            rl.begin_texture_mode(&thread, &mut render_texture);
-        let mut d_camera: RaylibMode2D<'_, RaylibTextureMode<'_, RaylibHandle>> =
-            d.begin_mode2D(camera);
-        d_camera.clear_background(Color::BLACK);
-        d_camera.draw_texture(&background, 0, 0, Color::WHITE);
-        d_camera.draw_texture(&walls, 0, 0, Color::WHITE);
+        let mut d = rl.begin_texture_mode(&thread, &mut render_texture);
+        let mut d_camera =
+            d.begin_mode2D(camera); d_camera.clear_background(Color::BLACK);
+        d_camera.draw_texture(background.as_ref(), 0, 0, Color::WHITE);
+        d_camera.draw_texture(
+            get_texture(ResourceKey::GameFg).as_ref(),
+            0,
+            0,
+            Color::WHITE,
+        );
         player.draw(&mut d_camera);
         drop(d_camera);
 
