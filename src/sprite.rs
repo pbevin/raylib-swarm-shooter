@@ -12,14 +12,20 @@ static DEBUG_MODE: AtomicBool = AtomicBool::new(false);
 pub struct Sprite {
     pub texture: Arc<Texture2D>,
     pub pivot: Vector2,
+    pub frame_width: usize,
+    pub frame_height: usize,
 }
 
 impl Sprite {
     pub fn new(resource_key: ResourceKey) -> Self {
         let texture = get_texture(resource_key);
+        let frame_width = texture.width() as usize;
+        let frame_height = texture.height() as usize;
         Self {
             texture,
             pivot: Vector2::new(0.5, 0.5),
+            frame_width,
+            frame_height,
         }
     }
 
@@ -28,14 +34,14 @@ impl Sprite {
     }
 
     pub fn draw(&self, transform: Transform2D, d: &mut impl RaylibDraw) {
-        let w = self.texture.width() as f32 * transform.scale;
-        let h = self.texture.height() as f32 * transform.scale;
+        let w = self.frame_width as f32 * transform.scale;
+        let h = self.frame_height as f32 * transform.scale;
 
         let src = Rectangle {
             x: 0.0,
             y: 0.0,
-            width: self.texture.width() as f32,
-            height: self.texture.height() as f32,
+            width: self.frame_width as f32,
+            height: self.frame_height as f32,
         };
 
         let dest = Rectangle {

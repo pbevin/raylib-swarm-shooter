@@ -42,6 +42,7 @@ struct ResourceManager {
     images: HashMap<ResourceKey, Arc<PixelMap>>,
 }
 
+#[rustfmt::skip]
 impl ResourceManager {
     fn new() -> Self {
         Self {
@@ -53,23 +54,12 @@ impl ResourceManager {
     fn load(&mut self, rl: &mut RaylibHandle, thread: &RaylibThread) -> Result<()> {
         self.load_texture(ResourceKey::GameBg, "Floor.png", rl, thread)?;
         self.load_texture(ResourceKey::GameFg, "Walls.png", rl, thread)?;
-        self.load_texture(
-            ResourceKey::Player,
-            "survivor-idle_shotgun_0.png",
-            rl,
-            thread,
-        )?;
+        self.load_texture(ResourceKey::Bullet, "bullet.png", rl, thread)?;
+        self.load_texture(ResourceKey::Player, "survivor-idle_shotgun_0.png", rl, thread)?;
 
         self.load_image(ResourceKey::GameBgCollision, "gameBgCollision.png", rl)?;
 
-        rl.trace_log(
-            TraceLogLevel::LOG_INFO,
-            &format!(
-                "ResourceManager: loaded {} textures and {} images",
-                self.textures.len(),
-                self.images.len()
-            ),
-        );
+        rl.trace_log(TraceLogLevel::LOG_INFO, &format!("ResourceManager: loaded {} textures and {} images", self.textures.len(), self.images.len()));
         Ok(())
     }
 
@@ -81,24 +71,13 @@ impl ResourceManager {
         self.images.get(&key).cloned()
     }
 
-    fn load_texture(
-        &mut self,
-        key: ResourceKey,
-        filename: &str,
-        rl: &mut RaylibHandle,
-        thread: &RaylibThread,
-    ) -> Result<()> {
+    fn load_texture(&mut self, key: ResourceKey, filename: &str, rl: &mut RaylibHandle, thread: &RaylibThread) -> Result<()> {
         let texture = rl.load_texture(&thread, &self.build_image_path(rl, filename))?;
         self.textures.insert(key, Arc::new(texture));
         Ok(())
     }
 
-    fn load_image(
-        &mut self,
-        key: ResourceKey,
-        filename: &str,
-        rl: &mut RaylibHandle,
-    ) -> Result<()> {
+    fn load_image(&mut self, key: ResourceKey, filename: &str, rl: &mut RaylibHandle) -> Result<()> {
         let image = Image::load_image(&self.build_image_path(rl, filename))?;
         self.images.insert(key, Arc::new(image.into()));
         Ok(())

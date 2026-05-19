@@ -15,10 +15,7 @@ impl PixelMap {
                 pixels.push(image.get_color(x, y));
             }
         }
-        Self {
-            pixels,
-            width: w,
-        }
+        Self { pixels, width: w }
     }
 
     pub fn get_color(&self, x: i32, y: i32) -> Color {

@@ -15,6 +15,7 @@ pub struct Player {
     pub sprite: Sprite,
     pub movement: Movement,
     pub collision_map: Option<Arc<CollisionMap>>,
+    pub muzzle_offset: Vector2,
 }
 
 impl Player {
@@ -33,6 +34,7 @@ impl Player {
             sprite,
             movement,
             collision_map: None,
+            muzzle_offset: game_config::PLAYER_MUZZLE_OFFSET,
         }
     }
 
@@ -46,6 +48,12 @@ impl Player {
 
     pub fn position(&self) -> Vector2 {
         self.transform.position
+    }
+
+    pub fn firing_position(&self) -> Vector2 {
+        let rotate_radians = self.transform.rotation.to_radians();
+        let rotated_offset = self.muzzle_offset.rotated(rotate_radians);
+        self.transform.position + rotated_offset
     }
 
     pub fn draw(&self, d: &mut impl RaylibDraw) {

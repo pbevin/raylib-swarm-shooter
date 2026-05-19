@@ -12,7 +12,7 @@ pub struct GameInput {
 }
 
 impl GameInput {
-    pub fn movement_state(&self) -> &MovementState {
+    pub fn state(&self) -> &MovementState {
         &self.movement_state
     }
 
@@ -31,5 +31,7 @@ impl GameInput {
         self.movement_state.aim_angle += rl.get_mouse_delta().x
             * (game_config::BASE_W as f32 / screen_width)
             * game_config::AIM_SENSITIVITY;
+
+        self.movement_state.shoot = rl.is_mouse_button_pressed(MouseButton::MOUSE_BUTTON_LEFT);
     }
 }
