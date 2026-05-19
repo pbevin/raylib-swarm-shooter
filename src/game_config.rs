@@ -6,3 +6,5 @@ pub const HALF_H: u32 = BASE_H / 2;
 
 pub const PLAYER_SCALE: f32 = 0.3;
 pub const PLAYER_SPEED: f32 = 200.0;
+
+pub const COLLISION_THRESHOLD: u8 = 240;

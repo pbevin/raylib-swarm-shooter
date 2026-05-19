@@ -1,9 +1,13 @@
+use std::sync::Arc;
+
 use anyhow::Result;
 use raylib::prelude::*;
 
+use self::collision_map::CollisionMap;
 use self::player::Player;
 use self::sprite::Sprite;
 
+mod collision_map;
 mod game_config;
 mod movement;
 mod player;
@@ -26,6 +30,9 @@ fn main() -> Result<()> {
     let background = rl.load_texture(&thread, "assets/images/Floor.png")?;
     let walls = rl.load_texture(&thread, "assets/images/Walls.png")?;
     let player_texture = rl.load_texture(&thread, "assets/images/survivor-idle_shotgun_0.png")?;
+    let collision_texture = Image::load_image("assets/images/gameBgCollision.png")?;
+
+    let collision_map = Arc::new(CollisionMap::new(collision_texture));
 
     let map_w = walls.width() as f32;
     let map_h = walls.height() as f32;
@@ -35,6 +42,7 @@ fn main() -> Result<()> {
 
     let mut player = Player::new(player_texture);
     player.set_position(Vector2::new(map_w * 0.5, map_h * 0.5));
+    player.set_collision_map(collision_map.clone());
 
     let mut camera = Camera2D {
         zoom: 1.0,
@@ -68,8 +76,10 @@ fn main() -> Result<()> {
             map_h - game_config::HALF_H as f32,
         );
 
-        let mut d = rl.begin_texture_mode(&thread, &mut render_texture);
-        let mut d_camera = d.begin_mode2D(camera);
+        let mut d: RaylibTextureMode<'_, RaylibHandle> =
+            rl.begin_texture_mode(&thread, &mut render_texture);
+        let mut d_camera: RaylibMode2D<'_, RaylibTextureMode<'_, RaylibHandle>> =
+            d.begin_mode2D(camera);
         d_camera.clear_background(Color::BLACK);
         d_camera.draw_texture(&background, 0, 0, Color::WHITE);
         d_camera.draw_texture(&walls, 0, 0, Color::WHITE);

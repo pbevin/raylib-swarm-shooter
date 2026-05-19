@@ -1,5 +1,8 @@
+use std::sync::Arc;
+
 use raylib::prelude::*;
 
+use crate::collision_map::CollisionMap;
 use crate::game_config;
 use crate::movement::Movement;
 use crate::sprite::Sprite;
@@ -9,6 +12,7 @@ pub struct Player {
     pub transform: Transform2D,
     pub sprite: Sprite,
     pub movement: Movement,
+    pub collision_map: Option<Arc<CollisionMap>>,
 }
 
 impl Player {
@@ -21,7 +25,16 @@ impl Player {
         let movement = Movement {
             speed: game_config::PLAYER_SPEED,
         };
-        Self { transform, sprite, movement }
+        Self {
+            transform,
+            sprite,
+            movement,
+            collision_map: None,
+        }
+    }
+
+    pub fn set_collision_map(&mut self, collision_map: Arc<CollisionMap>) {
+        self.collision_map = Some(collision_map);
     }
 
     pub fn set_position(&mut self, position: Vector2) {
@@ -37,6 +50,7 @@ impl Player {
     }
 
     pub fn update(&mut self, move_dir: Vector2, dt: f32) {
-        self.movement.update(&mut self.transform, move_dir, dt);
+        self.movement
+            .update(&mut self.transform, move_dir, dt, self.collision_map.as_deref());
     }
 }
