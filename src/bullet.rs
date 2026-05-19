@@ -1,40 +1,64 @@
 use raylib::prelude::*;
 
+use crate::game_config;
 use crate::resource_keys::ResourceKey;
 use crate::sprite::Sprite;
+use crate::swarmutils::direction;
 use crate::transform_2d::Transform2D;
 
 pub struct Bullet {
     pub transform: Transform2D,
     pub sprite: Sprite,
     pub velocity: Vector2,
+    pub alive: bool,
 }
 
 impl Bullet {
-    pub fn new(pos: Vector2, angle: f32, speed: f32) -> Self {
-        let transform = Transform2D {
-            position: pos,
-            rotation: angle,
-            scale: 0.5,
-            ..Default::default()
-        };
+    pub fn new() -> Self {
+        let mut transform = Transform2D::default();
+        transform.scale = 0.5;
         let mut sprite = Sprite::new(ResourceKey::Bullet);
         sprite.frame_width = 32;
         sprite.frame_height = 17;
-        let rad = angle.to_radians();
-        let velocity = Vector2::new(rad.cos(), rad.sin()) * speed;
         Self {
             transform,
             sprite,
-            velocity,
+            velocity: Vector2::zero(),
+            alive: false,
         }
     }
 
+    pub fn activate(&mut self, pos: Vector2, angle: f32, speed: f32) {
+        self.alive = true;
+        self.transform.position = pos;
+        self.transform.rotation = angle;
+        self.velocity = direction(angle) * speed;
+    }
+
+    pub fn deactivate(&mut self) {
+        self.alive = false;
+        self.transform.position = game_config::OFFSCREEN_POSITION;
+        self.velocity = Vector2::zero();
+    }
+
     pub fn update(&mut self, dt: f32) {
+        if !self.alive {
+            return;
+        }
         self.transform.position += self.velocity * dt;
+        if game_config::is_outside_map(self.transform.position) {
+            self.deactivate();
+        }
     }
 
     pub fn draw(&self, d: &mut impl RaylibDraw) {
+        if !self.alive {
+            return;
+        }
         self.sprite.draw(self.transform, d);
+    }
+
+    pub fn get_position(&self) -> Vector2 {
+        self.transform.position
     }
 }
