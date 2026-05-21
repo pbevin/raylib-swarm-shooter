@@ -11,13 +11,23 @@ static DEBUG_MODE: AtomicBool = AtomicBool::new(false);
 
 pub struct Sprite {
     pub texture: Arc<Texture2D>,
+    /// The pivot point of the sprite, where the rotation is applied. 0.5, 0.5 is the center of the sprite.
     pub pivot: Vector2,
+    /// An offset to add to the rotation of the sprite to make it point in the positive x direction.
+    pub rotation_offset: f32,
+    /// The width of each frame in the sprite sheet.
     pub frame_width: usize,
+    /// The height of each frame in the sprite sheet.
     pub frame_height: usize,
+    /// The number of frames in the sprite sheet.
     pub frame_count: usize,
+    /// The current frame of the sprite.
     pub current_frame: usize,
+    /// The timer for the current frame; we increment frame_count whenever this reaches frame_duration.
     pub timer: f32,
+    /// The duration of each frame in seconds.
     pub frame_duration: f32,
+    /// The source rectangle for each frame in the sprite sheet.
     pub src_rects: Vec<Rectangle>,
 }
 
@@ -33,6 +43,7 @@ impl Sprite {
             frame_height,
             frame_count: 1,
             current_frame: 0,
+            rotation_offset: 0.0,
             frame_duration: 0.0,
             timer: 0.0,
             src_rects: vec![Rectangle {
@@ -69,6 +80,7 @@ impl Sprite {
         Self {
             texture,
             pivot: Vector2::new(0.5, 0.5),
+            rotation_offset: 0.0,
             frame_width,
             frame_height,
             frame_count,
@@ -115,7 +127,7 @@ impl Sprite {
             src,
             dest,
             origin,
-            transform.rotation,
+            transform.rotation + self.rotation_offset,
             Color::WHITE,
         );
 

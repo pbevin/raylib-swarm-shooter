@@ -46,7 +46,7 @@ impl Bullet {
         if !self.alive {
             return;
         }
-        self.transform.position += self.velocity * dt;
+        self.transform.translate(self.velocity * dt);
         self.sprite.update(dt);
         if game_config::is_outside_map(self.transform.position) {
             self.deactivate();

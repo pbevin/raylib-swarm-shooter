@@ -5,16 +5,17 @@ use raylib::prelude::*;
 
 use self::bullet_manager::BulletManager;
 use self::collision_map::CollisionMap;
+use self::enemy::Enemy;
 use self::game_input::GameInput;
 use self::player::Player;
 use self::resource_keys::ResourceKey;
 use self::resource_manager::{get_image, get_texture, init_resource_manager};
 use self::sprite::Sprite;
-use self::transform_2d::Transform2D;
 
 mod bullet;
 mod bullet_manager;
 mod collision_map;
+mod enemy;
 mod game_config;
 mod game_input;
 mod movement;
@@ -68,11 +69,9 @@ fn main() -> Result<()> {
 
     let mut bullets = BulletManager::new();
 
-    let mut test_sprite = Sprite::new_animated(ResourceKey::CockroachMove, 64, 64, 8, 8.0);
-    let mut test_transform = Transform2D::default();
-    test_transform.position = map_size * 0.5 + Vector2::new(100.0, 0.0);
-    test_transform.rotation = 0.0;
-    test_transform.scale = 1.4;
+    let mut enemy = Enemy::new();
+    enemy.set_position(map_size * 0.5 + Vector2::new(200.0, 0.0));
+
 
     while !rl.window_should_close() {
         if rl.is_key_pressed(KeyboardKey::KEY_F1) {
@@ -86,7 +85,7 @@ fn main() -> Result<()> {
             bullets.spawn_bullet(player.firing_position(), gi.state().aim_angle);
         }
         player.update(gi.state(), dt);
-        test_sprite.update(dt);
+        enemy.update(dt, player.position());
         bullets.update(dt);
 
         camera.target = player.position();
@@ -111,7 +110,7 @@ fn main() -> Result<()> {
         );
         player.draw(&mut d_camera);
         bullets.draw(&mut d_camera);
-        test_sprite.draw(test_transform, &mut d_camera);
+        enemy.draw(&mut d_camera);
         drop(d_camera);
 
         // Status bar / debug text
