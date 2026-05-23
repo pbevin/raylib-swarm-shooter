@@ -1,6 +1,6 @@
 # Swarm Shooter
 
-This is a Rust port of Blue Fever Software's [Swarm Shooter](https://github.com/bluefeversoft/raylib-swarm-shooter).
+This is a Rust port of Blue Fever Software's [Swarm Shooter](https://www.youtube.com/playlist?list=PLZ1QII7yudbd8bgyvoNkYYqtpSSG5UYtS). The original code is [on their GitHub](https://github.com/bluefeversoft/raylib-swarm-shooter).
 
 ## Rust Notes
 
@@ -18,34 +18,43 @@ becomes this Rust code:
 format!("{}/../assets/images", rl.application_directory())
 ```
 
+### Object Management Strategy
+
+There are a few places in the C++ code where objects hold pointers to other (mutable) objects:
+* Circle Colliders point to the transforms of their owning objects so they can check for collisions
+* Enemies point to the player so they can advance on the position
+
+The risk here is that an object could be moved in memory or destroyed while the
+pointer is still available. For example, if `BulletManager.hpp` had declared
+`std::vector<Bullet> _pool` instead of `std::vector<std::unique_ptr<Bullet>>
+_pool`, then spawning a new bullet could reallocate the vector's
+storage and invalidate all the circle colliders.
+
+I've used a different strategy for the Rust code: don't store pointers or
+references long-term, but instead pass references (or even whole objects) down
+to where they are needed. So Bullet and Enemy each have a `collider()` method
+that returns an ephemeral Collider object that snapshots the transform at the
+time it was created.
+
+For pointers to immutable objects, we use `Arc` (similar to `std::shared_ptr`); see
+"Shared Objects" below.
+
 ### Global variables
 
-The C++ code uses a few global variables, such as `Sprite::debug`. Rust doesn't have a great story for this in general, but luckily everything we need can be turned into an atomic type and made static:
+The C++ code uses a few global variables, such as `game_config::debug`. Rust doesn't have a great story for this in general, but luckily everything we need can be turned into an atomic type and made static:
 
 ```rust
-// src/sprite.rs
+// src/game_config.rs
 use std::sync::atomic::{AtomicBool, Ordering};
 
 static DEBUG_MODE: AtomicBool = AtomicBool::new(false);
 
-// ...
+pub fn toggle_debug_mode() {
+    DEBUG_MODE.fetch_xor(true, Ordering::Relaxed);
+}
 
-impl Sprite {
-    pub fn toggle_debug_mode() {
-        DEBUG_MODE.fetch_xor(true, Ordering::Relaxed);
-    }
-
-    pub fn draw(&self, transform: Transform2D, d: &mut impl RaylibDraw) {
-        let debug_mode = DEBUG_MODE.load(Ordering::Relaxed);
-        if debug_mode {
-            d.draw_circle(
-                transform.position.x as i32,
-                transform.position.y as i32,
-                2.0,
-                Color::RED,
-            );
-        }
-    }
+pub fn is_debug_mode() {
+    DEBUG_MODE.load(Ordering::Relaxed)
 }
 ```
 
@@ -72,17 +81,15 @@ This is a more heavyweight version of global variables, and it's more involved i
     ```
 3. Don't make the object global; just thread it through paramters. Given that we're already doing this for raylib handles, it makes more sense here.
 
-### Option types
-
-In C++, every pointer is optional - it could point to a real object or be null. In Rust, things that could be null have to be declared as `Optional<T>`. For example, in Player, the collision map is Option<Arc<CollisionMap>>.
-
-I've made choices about what can / can't be optional.
-
 ### Shared objects
 
 The collision map can potentially be shared between objects, and Rust needs to keep track of this so it can deallocate it when there are no more references. We do this with an Arc ("atomic reference counted pointer"):
 - `main` wraps the collision map in an Arc when it's created;
 - `Player` holds a clone of the Arc (the clone is cheap because it's just the pointer, not the whole object)
+
+### Option types
+
+In C++, every pointer is optional - it could point to a real object or be null. In Rust, things that could be null have to be declared as `Optional<T>`. For example, in Player, the collision map is Option<Arc<CollisionMap>>.
 
 ### Draw Handles and the Type System
 

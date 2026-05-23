@@ -1,5 +1,6 @@
 use raylib::prelude::*;
 
+use crate::circle_collider::CircleCollider;
 use crate::game_config;
 use crate::resource_keys::ResourceKey;
 use crate::sprite::Sprite;
@@ -11,6 +12,7 @@ pub struct Bullet {
     pub sprite: Sprite,
     pub velocity: Vector2,
     pub alive: bool,
+    pub collision_radius: f32,
 }
 
 impl Bullet {
@@ -25,6 +27,7 @@ impl Bullet {
             sprite,
             velocity: Vector2::zero(),
             alive: false,
+            collision_radius: 6.0,
         }
     }
 
@@ -58,9 +61,12 @@ impl Bullet {
             return;
         }
         self.sprite.draw(self.transform, d);
+        // Rust note: Instead of keeping a persistent collider object, we create a new one each
+        // time, which is cheap and doesn't risk dangling pointers.
+        self.collider().draw_debug(d);
     }
 
-    pub fn get_position(&self) -> Vector2 {
-        self.transform.position
+    pub fn collider(&self) -> CircleCollider {
+        CircleCollider::new(self.collision_radius, self.transform)
     }
 }

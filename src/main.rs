@@ -10,11 +10,11 @@ use self::game_input::GameInput;
 use self::player::Player;
 use self::resource_keys::ResourceKey;
 use self::resource_manager::{get_image, get_texture, init_resource_manager};
-use self::sprite::Sprite;
 use self::swarmutils::random_float;
 
 mod bullet;
 mod bullet_manager;
+mod circle_collider;
 mod collision_map;
 mod enemy;
 mod enemy_manager;
@@ -79,18 +79,16 @@ fn main() -> Result<()> {
 
     while !rl.window_should_close() {
         if rl.is_key_pressed(KeyboardKey::KEY_F1) {
-            Sprite::toggle_debug_mode();
+            game_config::toggle_debug();
         }
         if rl.is_key_pressed(KeyboardKey::KEY_L) {
-            // spawn a new enemy
-            enemies.spawn(Vector2::new(
-                random_float(0.0, map_size.x),
-                random_float(0.0, map_size.y),
-            ));
-        }
-        if rl.is_key_pressed(KeyboardKey::KEY_K) {
-            // kill all enemies
-            enemies.deactivate_all();
+            // deploy the swarm!
+            for _ in 0..12 {
+                enemies.spawn(Vector2::new(
+                    random_float(0.0, map_size.x),
+                    random_float(0.0, map_size.y),
+                ));
+            }
         }
 
         let dt = rl.get_frame_time();
@@ -102,6 +100,16 @@ fn main() -> Result<()> {
         player.update(gi.state(), dt);
         enemies.update(dt, player.position());
         bullets.update(dt);
+
+        for bullet in bullets.iter_mut() {
+            for enemy in enemies.iter_mut() {
+                if bullet.collider().collides_with(&enemy.collider()) {
+                    bullet.deactivate();
+                    enemy.deactivate();
+                    break;
+                }
+            }
+        }
 
         camera.target = player.position();
         camera.target.x = camera.target.x.clamp(

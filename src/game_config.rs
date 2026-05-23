@@ -1,8 +1,9 @@
-use std::sync::atomic::{AtomicI32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 
 use raylib::math::Vector2;
 
-pub const OFFSCREEN_POSITION: Vector2 = Vector2::new(-9999.0, -9999.0);
+pub const OFFSCREEN_POSITION
+: Vector2 = Vector2::new(-9999.0, -9999.0);
 pub const BOUNDS_MARGIN: f32 = 100.0;
 pub const BASE_W: u32 = 1280;
 pub const BASE_H: u32 = 720;
@@ -38,4 +39,15 @@ pub fn is_outside_map(position: Vector2) -> bool {
         || position.x > get_map_size().x + BOUNDS_MARGIN
         || position.y < -BOUNDS_MARGIN
         || position.y > get_map_size().y + BOUNDS_MARGIN
+}
+
+static DEBUG_MODE: AtomicBool = AtomicBool::new(false);
+
+pub fn toggle_debug() {
+    DEBUG_MODE.fetch_xor(true, Ordering::Relaxed);
+}
+
+
+pub fn is_debug_mode() -> bool {
+    DEBUG_MODE.load(Ordering::Relaxed)
 }

@@ -35,15 +35,16 @@ impl EnemyManager {
         self.enemies.iter().for_each(|enemy| enemy.draw(d));
     }
 
-    pub fn deactivate_all(&mut self) {
-        self.enemies.iter_mut().for_each(|enemy| enemy.deactivate());
-    }
-
     pub fn len(&self) -> usize {
         self.enemies.len()
     }
 
     pub fn count_alive(&self) -> usize {
         self.enemies.iter().filter(|enemy| enemy.is_alive()).count()
+    }
+
+    /// Iterate over the enemies in the manager. Only returns alive enemies.
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = &mut Enemy> {
+        self.enemies.iter_mut().filter(|enemy| enemy.is_alive())
     }
 }

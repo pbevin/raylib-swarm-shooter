@@ -1,5 +1,6 @@
 use raylib::prelude::*;
 
+use crate::circle_collider::CircleCollider;
 use crate::game_config;
 use crate::resource_keys::ResourceKey;
 use crate::sprite::Sprite;
@@ -14,6 +15,7 @@ pub struct Enemy {
     retarget_timer: f32,
     retarget_min_time: f32,
     retarget_max_time: f32,
+    collision_radius: f32,
 
     alive: bool,
 }
@@ -32,6 +34,7 @@ impl Enemy {
             retarget_timer: 0.0,
             retarget_min_time: 1.0,
             retarget_max_time: 2.0,
+            collision_radius: 30.0,
             alive: false,
         }
     }
@@ -75,5 +78,12 @@ impl Enemy {
             return;
         }
         self.sprite.draw(self.transform, d);
+        // Rust note: Instead of keeping a persistent collider object, we create a new one each
+        // time, which is cheap and doesn't risk dangling pointers.
+        self.collider().draw_debug(d);
+    }
+
+    pub fn collider(&self) -> CircleCollider {
+        CircleCollider::new(self.collision_radius, self.transform)
     }
 }

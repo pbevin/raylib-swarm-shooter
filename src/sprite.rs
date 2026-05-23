@@ -1,13 +1,11 @@
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 use raylib::prelude::*;
 
+use crate::game_config;
 use crate::resource_keys::ResourceKey;
 use crate::resource_manager::get_texture;
 use crate::transform_2d::Transform2D;
-
-static DEBUG_MODE: AtomicBool = AtomicBool::new(false);
 
 pub struct Sprite {
     pub texture: Arc<Texture2D>,
@@ -91,10 +89,6 @@ impl Sprite {
         }
     }
 
-    pub fn toggle_debug_mode() {
-        DEBUG_MODE.fetch_xor(true, Ordering::Relaxed);
-    }
-
     pub fn update(&mut self, dt: f32) {
         if self.frame_duration <= 0.0 || self.frame_count <= 1 {
             return;
@@ -131,7 +125,7 @@ impl Sprite {
             Color::WHITE,
         );
 
-        let debug_mode = DEBUG_MODE.load(Ordering::Relaxed);
+        let debug_mode = game_config::is_debug_mode();
         if debug_mode {
             d.draw_circle(
                 transform.position.x as i32,

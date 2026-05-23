@@ -23,6 +23,11 @@ impl BulletManager {
         self.pool.iter().filter(|bullet| bullet.alive).count()
     }
 
+    /// Iterate over the bullets in the manager. Only returns alive bullets.
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = &mut Bullet> {
+        self.pool.iter_mut().filter(|bullet| bullet.alive)
+    }
+
     pub fn spawn_bullet(&mut self, pos: Vector2, angle: f32) {
         for bullet in self.pool.iter_mut() {
             if !bullet.alive {
