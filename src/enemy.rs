@@ -1,8 +1,9 @@
 use raylib::prelude::*;
 
+use crate::game_config;
 use crate::resource_keys::ResourceKey;
 use crate::sprite::Sprite;
-use crate::swarmutils::{angle_to_target_degrees, random_float};
+use crate::swarmutils::random_float;
 use crate::transform_2d::Transform2D;
 
 #[derive()]
@@ -13,6 +14,8 @@ pub struct Enemy {
     retarget_timer: f32,
     retarget_min_time: f32,
     retarget_max_time: f32,
+
+    alive: bool,
 }
 
 impl Enemy {
@@ -29,7 +32,25 @@ impl Enemy {
             retarget_timer: 0.0,
             retarget_min_time: 1.0,
             retarget_max_time: 2.0,
+            alive: false,
         }
+    }
+
+    pub fn is_alive(&self) -> bool {
+        self.alive
+    }
+
+    pub fn activate(&mut self, position: Vector2) {
+        self.alive = true;
+        self.transform.position = position;
+        self.retarget_timer = 0.0;
+        println!("Enemy activated at {:?}", position);
+    }
+
+    pub fn deactivate(&mut self) {
+        self.alive = false;
+        self.transform.position = game_config::OFFSCREEN_POSITION;
+        println!("Enemy deactivated");
     }
 
     pub fn retarget(&mut self, player_position: Vector2) {
@@ -37,11 +58,10 @@ impl Enemy {
         self.retarget_timer = random_float(self.retarget_min_time, self.retarget_max_time);
     }
 
-    pub fn set_position(&mut self, position: Vector2) {
-        self.transform.position = position;
-    }
-
     pub fn update(&mut self, dt: f32, player_position: Vector2) {
+        if !self.alive {
+            return;
+        }
         self.retarget_timer -= dt;
         if self.retarget_timer < 0.0 {
             self.retarget(player_position);
@@ -51,6 +71,9 @@ impl Enemy {
     }
 
     pub fn draw(&self, d: &mut impl RaylibDraw) {
+        if !self.alive {
+            return;
+        }
         self.sprite.draw(self.transform, d);
     }
 }

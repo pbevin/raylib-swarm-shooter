@@ -5,17 +5,19 @@ use raylib::prelude::*;
 
 use self::bullet_manager::BulletManager;
 use self::collision_map::CollisionMap;
-use self::enemy::Enemy;
+use self::enemy_manager::EnemyManager;
 use self::game_input::GameInput;
 use self::player::Player;
 use self::resource_keys::ResourceKey;
 use self::resource_manager::{get_image, get_texture, init_resource_manager};
 use self::sprite::Sprite;
+use self::swarmutils::random_float;
 
 mod bullet;
 mod bullet_manager;
 mod collision_map;
 mod enemy;
+mod enemy_manager;
 mod game_config;
 mod game_input;
 mod movement;
@@ -69,13 +71,26 @@ fn main() -> Result<()> {
 
     let mut bullets = BulletManager::new();
 
-    let mut enemy = Enemy::new();
-    enemy.set_position(map_size * 0.5 + Vector2::new(200.0, 0.0));
-
+    // NB: In this Rust code, the enemy doesn't keep track of the player object; we
+    // pass it in as a parameter to the update method. This means we don't have to
+    // think about object ownership and lifetimes.
+    let mut enemies = EnemyManager::new();
+    enemies.spawn(map_size * 0.5 + Vector2::new(200.0, 0.0));
 
     while !rl.window_should_close() {
         if rl.is_key_pressed(KeyboardKey::KEY_F1) {
             Sprite::toggle_debug_mode();
+        }
+        if rl.is_key_pressed(KeyboardKey::KEY_L) {
+            // spawn a new enemy
+            enemies.spawn(Vector2::new(
+                random_float(0.0, map_size.x),
+                random_float(0.0, map_size.y),
+            ));
+        }
+        if rl.is_key_pressed(KeyboardKey::KEY_K) {
+            // kill all enemies
+            enemies.deactivate_all();
         }
 
         let dt = rl.get_frame_time();
@@ -85,7 +100,7 @@ fn main() -> Result<()> {
             bullets.spawn_bullet(player.firing_position(), gi.state().aim_angle);
         }
         player.update(gi.state(), dt);
-        enemy.update(dt, player.position());
+        enemies.update(dt, player.position());
         bullets.update(dt);
 
         camera.target = player.position();
@@ -110,7 +125,7 @@ fn main() -> Result<()> {
         );
         player.draw(&mut d_camera);
         bullets.draw(&mut d_camera);
-        enemy.draw(&mut d_camera);
+        enemies.draw(&mut d_camera);
         drop(d_camera);
 
         // Status bar / debug text
@@ -150,7 +165,13 @@ fn main() -> Result<()> {
             Color::LIME,
         );
         d.draw_text(
-            &format!("Bullets: {}/{}", bullets.count_alive(), bullets.len()),
+            &format!(
+                "Bullets: {}/{}, Enemies: {}/{}",
+                bullets.count_alive(),
+                bullets.len(),
+                enemies.count_alive(),
+                enemies.len()
+            ),
             768,
             game_config::BASE_H as i32 - 24,
             20,
